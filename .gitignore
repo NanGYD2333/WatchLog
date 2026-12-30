@@ -1,0 +1,13 @@
+/*
+!/.gitignore
+!/README.md
+!/WatchLog29.cs
+!/WatchLog29.exe.config
+!/build29.ps1
+!/docs/
+!/web24/
+!/lib/
+/lib/*
+!/lib/*.dll
+!/lib/brand.ico
+!/lib/engine-*.txt

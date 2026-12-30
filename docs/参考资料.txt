@@ -1,0 +1,13 @@
+https://github.com/microsoft/Windows-classic-samples/tree/main/Samples/ApplicationLoopback
+https://github.com/Evo-Apex/Evo
+https://github.com/Evo-Apex/Evo/blob/HEAD/code/highlights.py
+https://github.com/Evo-Apex/Evo/blob/HEAD/code/obs_engine.py
+https://github.com/Evo-Apex/Evo/blob/HEAD/code/match_recording.py
+https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.3856.49
+图标 Tabler 和字体 Barlow Condensed 的许可证在 web24 目录下。
+守望先锋图片归 Blizzard Entertainment 等权利人所有。英雄与地图元数据使用 OverFast API。
+https://overwatch.blizzard.com/en-us/heroes/cassidy/
+https://overwatch.blizzard.com/en-us/heroes/tracer/
+https://overfast-api.tekrop.fr/heroes
+https://overfast-api.tekrop.fr/maps
+
