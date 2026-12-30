@@ -255,6 +255,7 @@ static async Task<int> Outcome(Bitmap b,bool rank){
  int dark=0;for(int x=0;x<180;x++)if(line.GetPixel(x,1).R<40)dark++;
  if(dark<125)return 0;}}
  var yellow=rank?"":Title(c,1);var white=Title(c,0);
+ if(yellow.Length!=0&&Dist(yellow,"jjs8/vz4c+yOG37+/Phz7IYZf37++HNuxhl3GMa4M2bGGWMcxpgzZsaYcxznnDNnxpxzDOecM3PmjDMMY4wzc2aMAwxjjLEzZowBjGOMsTFmjAGOY4yxMXbMAY5jzPExNswBhnPO8TA2zgGGcf7wODfGAYYx/vAYP8YAxjF+cBgb5gDGMXZwGBvmAMcxdnAYG+YAwzl3MBgfZwDDODcwGA==")<150)return 1;
  if(Diff(yellow,'V')<230||Diff(white,'R')<225)return 1;
  if(Diff(white,'D')<235)return 2;
  if(yellow==""&&white=="")return 0;
@@ -686,7 +687,7 @@ args+=Mix(pid);
 
 
 
-class BoardLayout{public bool centered;public int[] columns;public int lineY;
+class BoardLayout{public bool compactEnglish,centered;public int[] columns;public int lineY;
  public int x,y,row,variant; public string label="",place="",kind=""; public int edge,first,step;
  public double z;
  public Bitmap Slice(Bitmap b,int dx,int dy,int w,int h,int W,int H,bool precise=false){
@@ -870,6 +871,40 @@ static BoardLayout Panel(Bitmap b,bool readPlace=true){
  }return null;
 }
 static int Gray27(int p){return Math.Min(p&255,Math.Min((p>>8)&255,(p>>16)&255));}
+// English compact table. Use the unique missing endorsement button to avoid
+// treating a hovered ally as the local player.
+static BoardLayout CompactEnglish(Bitmap b,int[] p,int start,int end,int offset,double u,bool readPlace){
+ int W=600,a=-1,z=-1;var cols=new List<int>();
+ for(int x=0;x<W;x++){
+  int dark=0;
+  for(int y=start+5;y<=end-5;y++)if(Gray27(p[y*W+x])<121)dark++;
+  if(dark>=2){if(a<0)a=x;z=x;}
+  else if(a>=0&&x-z>=6){int width=z-a+1;if(width>=4&&width<=40)cols.Add(offset+(a+z+1)/2);a=-1;}
+ }
+ if(cols.Count>6&&cols[6]-cols[5]>110)cols.RemoveRange(6,cols.Count-6);
+ if(cols.Count!=6||cols[0]<660||cols[0]>880)return null;
+ for(int j=1;j<6;j++)if(Math.Abs(cols[j]-cols[j-1]-(j<3?43:j==3?69:78))>4)return null;
+ int top=149+end,pitch=56,right=cols[5]+73;
+ int owner=-1,regular=0;
+ for(int j=0;j<6;j++){
+  var slot=Patch(b,right-28,top+j*pitch+14,24,25,8,8);
+  int light=0;for(int k=0;k<64;k++)if((slot[k]&255)>46||((slot[k]>>16)&255)>46)light++;
+  if(light>=36)regular++;
+  else if(light<6){if(owner>=0)return null;owner=j;}
+ }
+ if(regular!=5||owner<0)return null;
+ int y0=top+owner*pitch+28;
+ var color=Patch(b,cols[0]-18,y0-19,330,10,32,2);
+ int blue=0;for(int k=0;k<64;k++){int c=color[k];if((c&255)-(c>>16&255)>65||((c>>16)&255)-(c&255)>65)blue++;}
+ if(blue<40)return null;
+ int edge=b.Width/2+(int)Math.Round((right-960)*u);
+ var l=new BoardLayout{compactEnglish=true,row=owner,columns=cols.ToArray(),lineY=y0,variant=6,edge=edge,first=b.Height/2+(int)Math.Round((top+28-540)*u),step=(int)Math.Round(pitch*u),z=u*16/15};
+ l.x=edge-(int)(770*u);l.y=b.Height/2-(int)(383*u);
+ if(readPlace)l.place=ReadMapHeader(b,6);
+ if(HasBanStrip(b)||RankBadges(b))l.kind="竞技";
+ return l;
+}
+
 static BoardLayout HeaderLayout(Bitmap b,bool readPlace=true){
  // Cheap check before sampling the white table header.
  double u=Math.Min(b.Width/1920.0,b.Height/1080.0);
@@ -893,7 +928,7 @@ static BoardLayout HeaderLayout(Bitmap b,bool readPlace=true){
  int w=last-first+1;if(w>=23&&w<=47)centers.Add(X+shift+(first+last)/2);
  first=-1;}
  }
- if(centers.Count!=6)return null;
+ if(centers.Count!=6)return shift==0&&u>=.97&&u<=1.4?CompactEnglish(b,p,start,end,X,u,readPlace):null;
  for(int j=1;j<6;j++){
  int gap=centers[j]-centers[j-1];
  if(gap<(j<=2?45:72)||gap>(j<=2?61:111))return null;}
@@ -1036,6 +1071,230 @@ static class ScoreFont{
 [ThreadStatic]static int[] lineRuns;
 [ThreadStatic]static byte[] ink28;
 // Native 1440p scoreboard. Segment the ink before scaling to preserve thin strokes.
+static class CompactFace{
+ internal static readonly string[] keys={"9YAAG/PM5n3MgB37g//M//AMe4IEfeIAH",
+"0/MM/D//wAzzAAzzAAzzAAzzADM/w8AM/",
+"2eIAH/PM//3M4gAM4gAM44IEf+MEn////",
+"3//APz/M8AwM8wAM/8AM/8APw//M///M/",
+"3YAAG/P/5nz/A4A/+4A/+YAzAAPz5/M//",
+"4gAM44AM++IM5mMM5nPM///P/gAM4gAM4",
+"9/MM/n/M5B37gB/7//48/+AMY4AEeeIAH",
+"3//APz/M8wAM8wAMP8AA8wAPw//M///AP",
+"5/M///M//DMA//DPwAw/wAA/wz//8//M/",
+"2/MM/////AwzwAA/wAA88wAMP/M//////",
+"0+IEfh3M4AzIgAzLgAz4gAzIgh3M4+IEf",
+"88AM////wD//w/M///M//D//wD8//wAAM",
+"1/////wEcwAEcwAEcwAEcwAEcwAEcwAEc",
+"38AM//8/zPA/wwA/8wA/8AP/wD///wAM8",
+"1/////w/8wA/8wA/8wA/8wA/8wA/8wAEc",
+"8/MM//z/AA/z5////////AzzAA/z/4AM+",
+"9+IM//HPgB37gB37g/MM/gAMe4IEfeIAH",
+"7/////w84gAM+4AEe+IEfeMABHPABBEAA",
+"2/MEf/3M4hwMggAM44AEe4IEHeMD//MM/",
+"8/MM////wD//w/MM/////D//wD///wAAM",
+"0+IM//M/hHE7AB3zAB3zABMzhHM7/4AEe",
+"1/////w//8A//8A//8A//8A//8A//8A//",
+"7/////gMYgAEc8AEfcAAHOIADOOAABmAA",
+"6+IEf+MEBHMAf//M/B37gA3I4h/M/YAAG",
+"8/MM////wD//w//M/////A//wD/8/8AAP",
+"38AM//P/wDw/A8A//8A//APzAD/z/8A//",
+"3+IEf/PM5nwMg4AM+4AM+gHPgB/4//MM/",
+"2+IEf/HM4h3M4gAM44AM+4IEHeMD/////",
+"0/MM/D//wAzzAAzzAAzzAAzzADM/w/MM/",
+"4wAM8wAM/8IM7iIM4juM4/w8YgAE4gAEY",
+"2/MEfn/M5hwM4gAM4gAMe4IEHfMAH////",
+"3/MM/////Aw/8wA//8A/wAD/wD//w/MM/",
+"64AM++IEfeMA//PP//3/gB37gn//5/MM/",
+"64AM++IEfeMA//MP//H/gB37AH/7h/MM/",
+"5/M///M8DPMAP////Az/wAP/wD/////M/",
+"0/MM/AzIgAzIgAz7gAz7gAzIgB3Ig/MEf",
+"0/M//AzzAAzzAAzzAAzzAAzzADMzA/MM/",
+"2/MEf/HMgBwIggAM44AM+4IEHeMD//MM/",
+"58A//8A8DMMA//M//AA/wAPzwD////MM/",
+"9+IM//H/gB37gH/7h/MM/gAMe4IEfYAAG",
+"1/////w/8wI//+I//+I//+I//+I//wA/8",
+"0wAAM//M/AzzAAzzAAzzAAzzAAzMw/MM/",
+"3wAAM/P/zP8/AwA/88A//AP/AD/zz/M//",
+"0+IEfh3M4AzLgAz7gAz4gAzIghEM4+IEf",
+"2GIAB/PE//3M4gAM4gAM44IEHeMAn////",
+"1////+I//wA/8wA/8wA/8wA/8wA/8wA/8",
+"9/MM/n//5B37gB84//MM//AM+4AEeeIAH",
+"6AAIg4IEf+IEH/MM/H/7hB37gB/45+IM/",
+"0/MM/D/MwAzzAAzzAAzzAAzzAD/Mw8AM/",
+"2YAAG/PP//3/ggA/4gAM44IEf+MHn/M//",
+"1////////AA/wAA/wAA/wAA/wAA/wAA/w",
+"7AAzA//8//wMY4AEeYAAGeMABHPABH/AB",
+"4wAM88AM/8IM7uOM4juM//vP/gAM4gAM4",
+"0/MEfB3IgAzLgAz7gAz7gAz4ghEM4/MEf",
+"3/M//P//zDA/8wA/8wA/wAA/AD//w/M//",
+"2/MM/hEM4BwIgAAI4gAM+4IMffMAH/M//",
+"8////n//5A/z5n//////BHzzAn//5////",
+"9/MM/H/7hB3zgB/7//48/+AM44AEeeIAH",
+"2/MM/n//5Bw7gAA44gAM+4IMffMAH////",
+"5/M//PMADDMA//MP8zA/wAA/wz//8//M/",
+"0+IM/HM7hBHzAB3zAB0zABEzgnM/5+IM/",
+"1////8A//AA/wAA/wAA/wAA/wAA/wAA/w",
+"1////D//wAA/wAA/wAA/wAA/wAA/wAA/w",
+"5/M//PMzDPMA//DPwAw/wAA/wz//8//M/",
+"1/////4Ef+IEf+IEf+IEf+IEf+IEfwAEc",
+"5/M///M//PMADPPD//w/wAA/wAz/w//M/",
+"3/MM/P//zDw/wAA/8wA/8wA/AD//w/M//",
+"3/MM/////Dw/wAA//8A/wAA/wD//w/M//",
+"5+I//+I//GMAHfMD//A/gAA7ghE/4//M/",
+"5+IM//MM/HMAHfMA//APgAA7ghE/4//M/",
+"8/MM//P/wD//w/MM/////D//wD////MM/",
+"0/MM/B3IgAzLgAz7gAz4gAzIg/MM/YAAG",
+"38AM////wDw/wwA/8wA/8APzAD/z/8AM/",
+"4gAM44AMe4IEfnMM5hEEY5////w8YgAM4",
+"4gAM44AM+4IM/mIM5hEM4/////w84gAM4",
+"8/MM//z/AAzzA////////AzzAA/z//M//",
+"9+IEf/HPgB37gB37g/M//4AMYgIEfeIAH",
+"2/MEf/HM4h3M4gAM4gAM44IEHeMD/////",
+"38AM//P/ADwzw8AM/8A//APzwD////MM/",
+"98AM////ADzzAD//w////8AM8wAMP/MAP",
+"0/MEfAzIgAzLgAz7gAz7gAz4g/MEfGIAB",
+"3/M//D//wDAz8wA//8A/wAP/A/////M//",
+"0/MEfhEM4AzIgAzLgAz7gAz4ghEM4/MEf",
+"3/M//P//zDA/8wA/8wA/wAA/A/////MM/",
+"2/MM/hEM4BwIgAAI4gAMe4IEHfMIn////",
+"7////BEIggAMe4AEe4IEHeIAHHMABB3AA",
+"5/M//H/zBH/A///P//w/AAAzA//////M/",
+"3//M/z/M8Aw8/8AM/8APwAD/w//////M/",
+"0/MM/D//wAzzAAzzAAzzAAzzAD//w/MM/",
+"0/MEfh3M4AzLgAz7gAz7gAz4gh3M4/MEf",
+"5/M///M8ADMA/////AA/wAP/wD/8//MAP",
+"0eIAHnMM5AzIgAzLgAz7gAz4gB3Ig/MEf",
+"1/////w/wAA/wAA/wAA/wAA/wAA/wAA/w",
+"1////+A/8wA/8wA/8wA/8wA/8wA/8wAEc",
+"7/////w84gAMe4AEeeIAHeMABHMABBEAA",
+"8/////z/AAzzA////n//5Azz4g////MM/",
+"8/M///P/AD8zA/M///M//D/zAD8z/8AM/",
+"2/MEf/3M4hzM4gAM44AEe4IEBGMD///M/",
+"1/////48f+IEf+IEf+IEf+IEf+IH/+I//",
+"5/MM//M8ADMAP//M/AA/wAP/8z/8//MAP",
+"3/MM///PwDw/w8AM/wA/8AP/wD////MAP",
+"0/MEf/3M4hzMgAzIgAz7gA3I4h/M/eIAH",
+"9/MEf/3MgBzLgh3M4//M/4IEf+MEHHMAB",
+"8/MM////wD//w/MM/P//zA//wD////MM/",
+"58AM//M/zPM8D/MM/D//wAA/wAP////M/",
+"5/M///M/zPM8D////wz/8AA/wAP////M/",
+"38AM//P/zP8/wwA/8wA/8AA/AAPz//MM/",
+"4AAIggAM+4AP++IM/nMM5n8///A84gA/4",
+"88AAP//P8z//w//M///M/D//wD////MM/",
+"6gAM44AEGYIAH/M//H/7hB3zgB87/+IM/",
+"1////////8A//8A//8A//8A//8A//8A//",
+"0YAAG+MP//E/gB3zAB3zAB0zgBM75+IM/",
+"0+IEfHMIhBEzABHzAB0zABEzAHM7h+IM/",
+"6gAEY8AEHcIAD/uEfj/M4h3/4h+88+IEf",
+"44AEe4AEe+MM//HMYh3E+5/P/gAM4gAM4",
+"9/MM/D//wD/zAD/z//8///A888AM/8AAP",
+"9/MM/n/M5B37gB/4//8M//AMe+IEfeIAH",
+"7//////M/gAEe4IEHeIAHeMABHMABB3AA",
+"4wAEc8AEf8IEcyOEYjuE8zvP/wAEcgAEY",
+"8//M/z/M8A/8///M///M8zzPw//////M/",
+"9YAAG/MPhHH7gB37g/////AM4gAMe4AEe",
+"0+IEfHM7hBHzAB3zAB3zAB0zAHM7h+IEf",
+"0+IM//M/hHH7AB3zAB3zABM7hHM4/4AEe",
+"2+IM//P/hHw7gAA7ggAM44IMHeMD/4A/+",
+"6wAEccIADOOAf/uM/j//4h/84j+M/QAAE",
+"3/MM//P/wDw/w8A//wA/8AP/wD///8AM/",
+"8/MM//P/AD8zw/MM/////D//wD8//8AM/",
+"3/MM//P/ADwzw8A//wA/8APzwD8//wAM8",
+"7/////wMe4AEeeIAHeIAHHHAAB3AAAzAA",
+"3/MM////wDw/8wAM8wA/8AP/wD/8/8AAP",
+"9+IEf/E/gBH7gH/7h/M//gAMe4IEfYAAG",
+"3/MAP///wDw888AM/wA/8AP/wD/8/8AAP",
+"68AAP8MADPPA///M/Az/wA//wD/8/wAAM",
+"0+IEf/HPgB37gB37gB37gB/7hH84/4AEe",
+"3/MAP/zPwAw8w8AM/wAM8AP/wD/8/8AAP",
+"4AAIggAM+4IMnGIIhBEIg/w/4gA8ggAM4",
+"4gAM4gAM+4AMmGIIhnMM5nw/gAA44gAM4",
+"5+IM/+IMhGIIH/MM/hE/4AE7gBP4///Ef",
+"1/////////w//8A//8A//8A//8A//8A//",
+"5/MM//MMzPMMD/MM/AA/wAA/wAP////M/",
+"2/MEf/HM4h3MggAM4gAEY4IEHeMD/////",
+"2/MEf/HM4hzMggAM4gAM44IEHeMA/////",
+"2+IEf/HM4h3MggAM4gAM44IEHeMD//M//",
+"0wAN+4AfzMMzDPMzDMAzDMDx+4zMAAxAA",
+"3+IEf/EPgBA7g4AM+4AM+gH/gB87/+IM/",
+"88AM//P/zP//w/M///M//D//wD///8A//",
+"04AEe/MPhHM7BB3zAB3zAB8zhHM7/+IM/",
+"38AM//P/wDw/wwA/8wA/8AD/wA////MM/",
+"0/MAPD/MwAzzAAzzAAzzAAzwAD/Mw/MM/",
+"64AM+4AEeeMA//MP5nP/BH/zhHM7h+IM/",
+"3/MM/////AA88wAM/8APwAA/wD//w/MM/",
+"4gAM44AM++IM5mMM5nHM4h/P/gAM4gAM4",
+"2+IEfnM/5Hw7gAA44gAM+4AMGGIAB/M//",
+"64AEeeIAHHMA//PP//3/gB37gn//5/MM/",
+"5+IM/+IMBGMAf/MM/AA7gAE44hPM//MEf",
+"08AAP//M/AzzAAzzAAzzAAzzAAzzA//M/",
+"3/MM//z/wAw/w8AM/8A//AP/wD////MM/",
+"3/MM////wDw/w8AM/8A//AP/wD////MM/",
+"8/MM//P/wD8/w/MM//M//D//wD88/8AM/",
+"4gAEY4IE/+MM/hEM4h3M4/w84gAM4gAEY",
+"64AEeeMABHMAf//M/B3IgA34gB/I/eIAH",
+"0YAAG/MM/BDLgA37gBz7gA37gBEIg/MM/",
+"7/M///w/4gA844AEe4AEeeIABGMABB3AA",
+"8/MAP///wD//w/MM/////D//wD////MAP",
+"4gAM44AM+4IMhGEIgBPL5n//5AAIggAM4",
+"4AAIggAM+4AM++IM/nMM5n////w84gAM4",
+"4AAMwwAM/8AM//MM/D/Mwz////w/wAA/w",
+"2YAAG/PE//3PggAM4gAM44IEHeMA//M//",
+"8/MM/P//zD8/zPM8//PPwD//wP//z/MM/",
+"0+IEfBEIgBzLgAz7gAz7gA34gBEIg/MEf",
+"9/MM/HM7hB3zgB87//I//+A844AEe+IEf",
+"0/MM/AzzAAzzAAzzAAzzAAzzAAz/w/MM/",
+"4wAEc8AEf8IEbuOEczvE8z/P/wAEcwAEc",
+"5/M//DMMwDPA//zP8ww/wAA/wz//8//M/",
+"6+IEfeIAHHMA//PM5n3MgB3Lgn//5/MM/",
+"2/MEfh3M4BwI4gAM4gAMe4IEffMAH////",
+"5/M//PMADDPA///P8zw/wAA/wz//8//M/",
+"2//Ef53M+gwM4gAM+4AMe4IEHHMAB////",
+"5//M/P/ADD/A//wP8wA/wAA/wz//8//M/",
+"5/MM/HMABHMAf/AE4gAPgAA7gh3M4//M/",
+"7////hmM4wAMcwAEHcAADMIADDuAADuAA",
+"5/M//PMADPPA//zP8ww/wAA/wz//8//M/",
+"0+IM/HM7hH/7BH3zAB/zBH/zhHM7h/MM/",
+"4wAEc8AEf8IEcyIEYiOEYjvH/wAM8wAEc",
+"3/MM/////Dw/wAA8/8APwAA/wD//w/MM/",
+"3/MM/z//8Dw8wAAM/8AP/8A/wD//w//M/",
+"5/MM//MM/BMABHMA//AP4gA/ggAM4//Ef",
+"5/MM//MM/HMABHPA//wM4gAPgh3M4//Ef",
+"9+IM/HM7hB3zgB87nfI4/+AM44AEe+IEf",
+"1AA/w/////w//8A//8A//8A//8A//8A//",
+"4AAIggAM+4AM++IM/nMM5h////w84gAM4",
+"4gAEY4AEe4IEfnMEZh3EY4/P//w8+4AM+",
+"44AEe4AEe+MEZnEEYhHE4h/P/gAM4gAEY",
+"5/M//PMMzDMA//MP8zA/wAA/wz//8//M/",
+"3/MM/P//zDAz8wA/8wA/wAM/A/////M//",
+"0/MEfBEIgB3LgBz7gA37gB34gHMIh+IEf",
+"0+IM/HM7hBHzAB3zAB3zAB0zAHM7h+IM/",
+"2/MEf/3M4hwM4gAM44AEeeMABHPD///M/",
+"0/MM/z/M8AzzAAzzAAzzAAzzAAzzA/MM/",
+"3/MM//8/wDA/w8AM/wA/8AP/wD8//8AM/",
+"7/////w84gAMe4AEeeIAHfMABHHAAAzAA",
+"9/MEf/3PgB37gh3/4/MM/4IEf+IEHHMAB",
+"3/MM//M/ADAz8wAM8wA/8APzwD8//8AM/",
+"4wAEcwAEf8IEcjuEYxmEc/w8cwAEYgAEY",
+"3/MM////wDw/8wAM8wA/8AP/wD/8//MAP",
+"0/MM//EPgBH7gB37gB37gBM7hHM4/+IEf",
+"64AEe4IEHeMA/////B37gB/75n88/+IEf",
+"3/MM///PwDw888AM/wA/8AP/wD/8//MAP",
+"4gAM4gAM+4IMnHMIhh3M4/w84gAMggAM4",
+"1/////w/8wA/8wA/8wA/8wA/8wA/8wA/8",
+"94AEe/MPhHH7AB37g/M//+AM4gAMe+IEf",
+"18A///w//8A//8A//8A//8A//8A//8A//",
+"38AM//PPwDz/wwA/88A//AD/wA////MM/",
+"8+IEf/MP5nE/4/MM//MM/BH7gB87//MM/",
+"6gAM44IEHeMAB/MM/H/7hB37gB/7//MM/",
+"8+IEf/PM5n/Mh/MM//MM/h3PgB/4/+IM/",
+"4gAEYwAM8wAM7uIM7iIM4/vP//w84gAM4",
+"3/MAP//P8zz/wwAM88A//AA/wAP///MM/",
+"8+IEf/PM5n3Mg/MM//MM/h3PgB84//MM/",
+"58A///M/zPM8D/M//D//wAA/wAP////M/",
+"0+IM/HM7hBHzAB3zAB3zAB0zAHM7h+IEf"};
+ internal static readonly byte[][] masks=Array.ConvertAll(keys,x=>Convert.FromBase64String(x.Substring(1)));
+}
 static class NativeFace{
  internal static readonly string[] keys={"1/P///w/+4A/+4A/+4A/+4A/+4A/+4A/+",
 "38OB//ufxAA/44Ad+4Af+AA/wD////sc/",
@@ -1144,20 +1403,22 @@ static class NativeFace{
  internal static readonly byte[][] masks=Array.ConvertAll(keys,x=>Convert.FromBase64String(x.Substring(1)));
 }
 [ThreadStatic]static byte[] nativeInk;
-static string[] ReadNative(Bitmap b,BoardLayout l){
- int left=(int)Math.Round(l.columns[0]*4.0/3)-32,top=(int)Math.Round(l.lineY*4.0/3)-20;
- int w=(int)Math.Round(l.columns[5]*4.0/3)-left+54;
- if(left<0||top<0||w<400||left+w>b.Width||top+40>b.Height)return null;
+static string[] ReadNative(Bitmap b,BoardLayout l,int contrast=10){
+ double unit=l.compactEnglish?Math.Min(b.Width/1920.0,b.Height/1080.0):4.0/3;
+ int origin=b.Width/2-(int)Math.Round(960*unit);
+ int left=origin+(int)Math.Round(l.columns[0]*unit)-32,top=b.Height/2+(int)Math.Round((l.lineY-540)*unit)-20;
+ int w=origin+(int)Math.Round(l.columns[5]*unit)-left+54;
+ if(left<0||top<0||w<360||left+w>b.Width||top+40>b.Height)return null;
  var p=SampleRect(b,left,top,w,40,w,40,0,40,1);
  for(int i=0;i<w*40;i++)p[i]=Gray27(p[i]);
  var row=new string[6];var ink=nativeInk??(nativeInk=new byte[24]);
  for(int j=0;j<6;j++){
-  int x0=(int)Math.Round(l.columns[j]*4.0/3)-left,rad=j<3?28:49;
+  int x0=origin+(int)Math.Round(l.columns[j]*unit)-left,rad=l.compactEnglish?(int)Math.Round((j<3?18:35)*unit):j<3?28:49;
   if(x0-rad<0||x0+rad>=w)return null;
   int lo=255,hi=0;
   for(int y=0;y<40;y++)for(int x=x0-rad;x<x0+rad;x++){int c=p[y*w+x];if(c>hi)hi=c;if(c<lo)lo=c;}
   if(hi-lo<55)return null;
-  int cut=(lo*3+hi*5)/8,first=-1,last=-1,a=-1,t=40,d=-1,num=0,n=0;
+  int cut=(lo*(16-contrast)+hi*contrast)/16,first=-1,last=-1,a=-1,t=40,d=-1,num=0,n=0;
   for(int x=x0-rad;x<=x0+rad;x++){
    bool any=false;
    if(x<x0+rad)for(int y=0;y<40;y++)if(p[y*w+x]>cut){
@@ -1165,8 +1426,8 @@ static string[] ReadNative(Bitmap b,BoardLayout l){
    }
    if(any||a<0)continue;
    int dx=x-a,dy=d-t+1;
-   if(dy>=10){
-    if(dy<13||dy>18||dx<4||dx>15||Math.Abs(t+d-40)>16||n>=(j<3?3:6))return null;
+   if(dy>=(l.compactEnglish?7:10)){
+    if((l.compactEnglish?(dy<8*unit||dy>13*unit||dx<2||dx>11*unit):(dy<13||dy>18||dx<4||dx>15))||Math.Abs(t+d-40)>16||n>=(j<3?3:6))return null;
     if(first<0)first=a;last=x;
     Array.Clear(ink,0,24);
     for(int yy=0;yy<16;yy++)for(int xx=0;xx<12;xx++){
@@ -1174,13 +1435,14 @@ static string[] ReadNative(Bitmap b,BoardLayout l){
      if(p[(t+(yy*2+1)*dy/32)*w+a+(xx*2+1)*dx/24]>cut)ink[bit>>3]|=(byte)(1<<(bit&7));
     }
     int best=193,second=193,digit=-1;
-    for(int h=0;h<NativeFace.keys.Length;h++){
-     int cur=NativeFace.keys[h][0]-'0',dist=0;
-     var mask=NativeFace.masks[h];
+    var keys=l.compactEnglish?CompactFace.keys:NativeFace.keys;var masks=l.compactEnglish?CompactFace.masks:NativeFace.masks;
+    for(int h=0;h<keys.Length;h++){
+     int cur=keys[h][0]-'0',dist=0;
+     var mask=masks[h];
      for(int k=0;k<24;k++){int bits=ink[k]^mask[k];while(bits!=0){bits&=bits-1;dist++;}}
      if(dist<best){if(cur!=digit)second=best;best=dist;digit=cur;}else if(cur!=digit&&dist<second)second=dist;
     }
-    if(best>24||second-best<9||n>0&&num==0||hi<178&&digit!=0)return null;
+    if(best>(l.compactEnglish?40:24)||second-best<(l.compactEnglish?6:9)||n>0&&num==0||hi<178&&digit!=0)return null;
     num=num*10+digit;n++;
    }
    a=-1;t=40;d=-1;
@@ -1193,12 +1455,38 @@ static string[] ReadNative(Bitmap b,BoardLayout l){
 
 
 static string[] HeaderNumbers(Bitmap b,BoardLayout l){
+ if(l.compactEnglish){
+  var primary=ReadNative(b,l);if(primary!=null)return primary;
+  // Compression changes stroke weight. Require agreement before accepting a retry.
+  string[] candidate=null;int votes=0;
+  foreach(int contrast in new[]{9,11,8,12}){
+   var test=ReadNative(b,l,contrast);if(test==null)continue;
+   if(candidate!=null&&!candidate.SequenceEqual(test))return null;
+   candidate=test;votes++;
+  }
+  return votes>=2?candidate:null;
+ }
  if(b.Width==2560&&b.Height==1440){var v=ReadNative(b,l);if(v!=null)return v;}
- metricSum=metricCount=metricMax=0;var row=new string[6];
+ metricSum=metricCount=metricMax=0;var row=new string[6];int retries=0;
  for(int j=0;j<6;j++){
   int w=j<3?44:80;
   var p=Patch(b,l.columns[j]-w/2,l.lineY-24,w,48,w,48);
+  int sum=metricSum,count=metricCount,worst=metricMax;
   row[j]=SoftCell(p,w,j,b.Height!=1080);
+  // A compressed header may move a column center by a pixel or two.
+  // Retry only one incomplete column and reject competing readings.
+  if(row[j]==null&&j>=3&&b.Height>=1080&&retries++==0){
+   int savedSum=0,savedCount=0,savedMax=0;
+   for(int n=0;n<4;n++){
+    int dx=(n/2+1)*(n%2==0?1:-1);
+    metricSum=metricCount=metricMax=0;
+    var value=SoftCell(Patch(b,l.columns[j]-w/2+dx,l.lineY-24,w,48,w,48),w,j,b.Height!=1080);
+    if(value==null||metricMax>850||metricSum>500*metricCount)continue;
+    if(row[j]!=null&&row[j]!=value)return null;
+    row[j]=value;savedSum=metricSum;savedCount=metricCount;savedMax=metricMax;
+   }
+   metricSum=sum+savedSum;metricCount=count+savedCount;metricMax=Math.Max(worst,savedMax);
+  }
   if(row[j]==null)return null;
  }
  return metricMax<=1050&&metricSum<=620*metricCount?row:null;
@@ -1257,10 +1545,15 @@ static string SoftCell(int[] p,int w,int col,bool resampled){
 }
 
 static BoardLayout Locate(Bitmap b,bool readPlace=true){
- if(Pale(b.GetPixel(b.Width/2+(int)(391*Math.Min(b.Width/1920.0,b.Height/1080.0)),b.Height/2-(int)(359*Math.Min(b.Width/1920.0,b.Height/1080.0))))){var early=HeaderLayout(b,readPlace);if(early!=null&&early.centered)return early;}
+ double scale=Math.Min(b.Width/1920.0,b.Height/1080.0);
+ bool checkFirst=Pale(b.GetPixel(b.Width/2+(int)(391*scale),b.Height/2-(int)(359*scale)))||
+  (Pale(b.GetPixel(b.Width/2-(int)(320*scale),b.Height/2-(int)(377*scale)))&&!Pale(b.GetPixel(b.Width/2-(int)(320*scale),b.Height/2-(int)(354*scale))));
+ var aligned=checkFirst?HeaderLayout(b,readPlace):null;
+ if(aligned!=null&&(aligned.centered||aligned.compactEnglish))return aligned;
  var fast=FastLayout(b);
  if(fast!=null)return fast;
- var aligned=HeaderLayout(b,readPlace);if(aligned!=null)return aligned;
+ if(!checkFirst)aligned=HeaderLayout(b,readPlace);
+ if(aligned!=null)return aligned;
  var other=Panel(b,readPlace);
  if(other!=null)return other;
  int w=b.Width,h=b.Height;
@@ -1366,26 +1659,48 @@ static string[] VoteRow(Bitmap b,BoardLayout l){
  return reads.Any(r=>r.SequenceEqual(row))?row:null;
 }
 static readonly int[] compactCols={171,152,133,102,67,32},standardCols={217,193,169,130,85,41},stadiumCols={306,282,258,219,174,130};
-static Bitmap StatTile(Bitmap b,BoardLayout l,int i,int width,int center){
- if(l.variant==0)return l.Slice(b,center-width/2,48+l.row*62,width,24,width,24);
+// Stat cells are consumed immediately. Reuse pixel scratch instead of allocating GDI bitmaps per digit group.
+static int[] StatPixels(Bitmap b,BoardLayout l,int i,int width,int center){
+ if(l.variant==0){
+  double x=l.x+(center-width/2)*l.z,y=l.y+(48+l.row*62)*l.z;
+  int left=(int)Math.Floor(x),top=(int)Math.Floor(y);
+  int w=(int)Math.Ceiling(width*l.z)+2,h=(int)Math.Ceiling(24*l.z)+2;
+  if(l.z<1||left<0||top<0||left+w>b.Width||top+h>b.Height){
+   using(var c=l.Slice(b,center-width/2,48+l.row*62,width,24,width,24))return Pixels(c);
+  }
+  var src=SampleRect(b,left,top,w,h,w,h,0,h,1);
+  var output=cellOutput??(cellOutput=new int[78*24]);
+  int ox=(int)Math.Round((x-left+(l.z-1)/2)*65536),oy=(int)Math.Round((y-top+(l.z-1)/2)*65536);
+  int step=(int)Math.Round(l.z*65536);
+  for(int r=0,n=0;r<24;r++,oy+=step){
+   int sy=(oy>>16)*w,v=(oy>>8)&255;
+   for(int k=0,t=ox;k<width;k++,t+=step){
+    int p=sy+(t>>16),u=(t>>8)&255;
+    output[n++]=Mix(Mix(src[p],src[p+1],u),Mix(src[p+w],src[p+w+1],u),v);
+   }
+  }
+  return output;
+ }
  var cols=l.variant==6?compactCols:l.variant==3?stadiumCols:standardCols;
  double unit=l.z*160/76;
  double scale=l.variant==6?.375:.475;
- int w=(int)Math.Round(width*scale*unit),h=(int)Math.Round(24*scale*unit);
- int x=l.edge-(int)Math.Round(cols[i]*unit)-w/2;
- int y=l.first+l.row*l.step-h/2;
- return TextTile(b,x,y,w,h,width,24);
+ int sw=(int)Math.Round(width*scale*unit),sh=(int)Math.Round(24*scale*unit);
+ int sx=l.edge-(int)Math.Round(cols[i]*unit)-sw/2,sy0=l.first+l.row*l.step-sh/2;
+ if(sw<2||sh<2||sx<0||sy0<0||sx+sw>b.Width||sy0+sh>b.Height)return null;
+ return SampleRect(b,sx,sy0,sw,sh,width,24,0,24,1);
 }
+[ThreadStatic]static int[] cellOutput;
+[ThreadStatic]static bool[,] cellMask;
+static readonly int[] legacyCenters={346,394,441,517,603,689};
 static string[] ReadCells(Bitmap b,BoardLayout l){
 
- int[] xs={346,394,441,517,603,689};var res=new string[6];
+ var res=new string[6];
  for(int i=0;i<6;i++){
  int W=i<3?42:78;
- using(var c=StatTile(b,l,i,W,xs[i])){
- int[] px=Pixels(c);int maximum=0;for(int yy=4;yy<20;yy++)for(int xx=1;xx<W-1;xx++)maximum=Math.Max(maximum,(px[yy*W+xx]>>16)&255);
+ int[] px=StatPixels(b,l,i,W,legacyCenters[i]);if(px==null)return null;int maximum=0;for(int yy=4;yy<20;yy++)for(int xx=1;xx<W-1;xx++)maximum=Math.Max(maximum,(px[yy*W+xx]>>16)&255);
  if(maximum<112)return null;
  int cutoff=maximum>205?146:108;
- var a=new bool[W,24];int left=-1,t=24,bot=0;string digits="";
+ var a=cellMask??(cellMask=new bool[78,24]);Array.Clear(a,0,W*24);int left=-1,t=24,bot=0;string digits="";
  for(int x=0;x<=W;x++){
  bool any=false;
  if(x<W)for(int y=0;y<24;y++){int p=px[y*W+x];if(((p>>16)&255)>=cutoff&&((p>>8)&255)>118){any=true;a[x,y]=true;t=Math.Min(t,y);bot=Math.Max(bot,y+1);}}
@@ -1398,7 +1713,7 @@ static string[] ReadCells(Bitmap b,BoardLayout l){
  var glyph=Shape(a,left+(x-left)*k/count,t,left+(x-left)*(k+1)/count,bot,10,14);
  char digit=BoardDigit(glyph);if(digit=='?')return null;digits+=digit;}}
  left=-1;t=24;bot=0;}}
- if(digits.Length==0||digits.Length>(i<3?3:6)||digits.Length>1&&digits[0]=='0')return null;res[i]=digits;}}
+ if(digits.Length==0||digits.Length>(i<3?3:6)||digits.Length>1&&digits[0]=='0')return null;res[i]=digits;}
  return res;}
 
 // Only reuse labels from this match. A change of text, an empty result or a timeout forces fresh OCR.
@@ -2219,14 +2534,16 @@ Task readerWarmup;
  readonly int[] menuSample=new int[48*27];
  int stableMenu;
  bool SameMenu(Bitmap b,DateTime now){
-  var p=Patch(b,0,0,1920,1080,48,27);int changed=0;
+  var p=Patch(b,0,0,1920,1080,48,27);int changed=0;bool identical=true;
   for(int i=0;i<menuSample.Length;i++){
-   int a=p[i],v=menuSample[i];
+   int a=p[i],v=menuSample[i];if(a!=v)identical=false;
    if(Math.Abs((a&255)-(v&255))+Math.Abs(((a>>8)&255)-((v>>8)&255))+Math.Abs(((a>>16)&255)-((v>>16)&255))>30)changed++;
   }
   if(changed>2){Array.Copy(p,menuSample,menuSample.Length);stableMenu=0;}
-  else if(stableMenu<5)stableMenu++;
-  if(stableMenu>=2&&(now-lastMenuPass).TotalSeconds<(changed==0?8.0:2.85))return true;
+  else if(stableMenu<10)stableMenu++;
+  // Identical menu samples need no repeated text scan. A change or Tab bypasses this path.
+  double refresh=identical&&stableMenu>=5?24.0:changed==0?8.0:2.85;
+  if(stableMenu>=2&&(now-lastMenuPass).TotalSeconds<refresh)return true;
   lastMenuPass=now;return false;
  }
 bool TabHeld(){return gameWindow!=IntPtr.Zero&&gameWindow==GetForegroundWindow()&&(GetAsyncKeyState(9)&0x8000)!=0;}
@@ -2262,6 +2579,36 @@ void DeviceTab(IntPtr h){
  uint expected=size;if(GetRawInputData(h,0x10000003,out p,ref size,(uint)(8+2*IntPtr.Size))!=expected||p.type!=1||p.key!=9)return;
  OnTabKey((p.flags&1)==0);
 }
+// When Tab arrives before the game paints the board, request one follow-up
+// near the next rendered frame. No global timer resolution changes.
+[DllImport("kernel32.dll",EntryPoint="CreateWaitableTimerExW",ExactSpelling=true)]
+static extern Microsoft.Win32.SafeHandles.SafeWaitHandle CreateBoardTimer(IntPtr security,IntPtr name,uint flags,uint access);
+[DllImport("kernel32.dll")]
+static extern bool SetWaitableTimer(Microsoft.Win32.SafeHandles.SafeWaitHandle timer,ref long due,int period,IntPtr callback,IntPtr arg,bool resume);
+[DllImport("kernel32.dll")]
+static extern uint WaitForSingleObject(Microsoft.Win32.SafeHandles.SafeWaitHandle obj,uint timeout);
+static bool WaitForBoardFrame(DateTime at){
+ long due=(DateTime.Now-at).Ticks;
+ if(due>=0)return true;
+ using(var handle=CreateBoardTimer(IntPtr.Zero,IntPtr.Zero,2,0x100002)){
+  if(handle.IsInvalid||!SetWaitableTimer(handle,ref due,0,IntPtr.Zero,IntPtr.Zero,false))return false;
+  return WaitForSingleObject(handle,50)==0;
+ }
+}
+DateTime plannedRetry;
+async void FollowBoard(DateTime generation){
+ if(!listening||generation==DateTime.MinValue||plannedRetry==generation)return;
+ var at=generation.AddMilliseconds(-264);
+ if(DateTime.Now>=at)return;
+ plannedRetry=generation;
+ nextAttempt=at.AddMilliseconds(6);
+ bool ready;
+ try{ready=await Task.Run(()=>WaitForBoardFrame(at));}catch{return;}
+ if(!ready||generation!=boostUntil||paused||shutting||!listening||busy||DateTime.Now>=nextAttempt)return;
+ nextAttempt=DateTime.Now;
+ PollTab(null,EventArgs.Empty);
+}
+
 void OnTabKey(bool down){
  if(down&&!tabDown){
   var now=DateTime.Now;boostUntil=now.AddMilliseconds(285);nextAttempt=now;urgent=true;
@@ -2452,13 +2799,14 @@ if(special=="最佳镜头"&&playing&&pending==0&&(now-started).TotalSeconds>65&&
  elims=next;}
  bool confirming=(board&&(boardCount<2||unconfirmed))||(result>0&&pending==0)||(hud&&!playing);
  // Reduce capture frequency if display readback regularly blocks.
- int activeMs=captureCost>22?220:captureCost>12?155:110;
- Cadence(confirming?38:board?(boardCount>=5&&nums!=null?205:115):modeHits==1&&testedTitle&&detected!=null?105:pending>0?400:playing?activeMs:stableMenu>=5?800:stableMenu>=3?480:330);
+ int activeMs=captureCost>22?220:captureCost>12?155:movie!=null&&movie.Clips?110:125;
+ Cadence(confirming?38:board?(boardCount>=5&&nums!=null?205:115):modeHits==1&&testedTitle&&detected!=null?105:pending>0?400:playing?activeMs:stableMenu>=10?1050:stableMenu>=5?800:stableMenu>=3?480:330);
  UpdateContext();
  if(priorQueue!=queue||priorRule!=rule||wasPlaying!=playing||before!=pending||priorHero!=hero||priorMap!=map||priorRank!=rank||
    (recent!=priorStats&&recent!=null&&(priorStats==null||!recent.SequenceEqual(priorStats))))Pulse();}
  }catch(Exception ex){Cadence(500);state.Text="本次检测未完成";note.Text=ex.Message;}finally{busy=false;if(paused||shutting){StopTab();ReleaseFrame();}else{if(labelResult!=null)ApplyReadyLabels();
  if(playing&&queuedBoardMode!=null){var ready=System.Threading.Interlocked.Exchange(ref queuedBoardMode,null);ApplyMode(ready,DateTime.Now,true);if(movie!=null)movie.Snapshot(hero,map,queue,rule);UpdateContext();Pulse();}
+ if(!urgent&&listening&&DateTime.Now<boostUntil)FollowBoard(boostUntil);
  if(urgent&&DateTime.Now<=boostUntil)BeginInvoke(new Action(()=>PollTab(null,EventArgs.Empty)));}}}
 
 
@@ -2736,7 +3084,7 @@ async void HandleMessage(object sender,CoreWebView2WebMessageReceivedEventArgs e
  case "language":
  if(m.id=="en"||m.id=="zh-CN"||m.id=="zh-TW"){
   if(uiLocale!=m.id){uiLocale=m.id;try{File.WriteAllText(Path.Combine(root,"ui-language.txt"),uiLocale);}catch(IOException){}catch(UnauthorizedAccessException){}}
-  Text="WatchLog 2.9.1    /    "+Ui("守望战绩","鬥陣特攻戰績","Overwatch Stats");
+  Text="WatchLog 2.9.2    /    "+Ui("守望战绩","鬥陣特攻戰績","Overwatch Stats");
   Pulse();
  }
  break;
@@ -2837,7 +3185,7 @@ void Error(Exception ex){Push("warn",ex.Message);}
 void Pulse(){
  if(shutting)return;
  KeyState(movie!=null&&movie.Clips&&Policy(opt,"手动标记").enabled&&!paused);
- if(tray.Visible){string text="WatchLog 2.9.1 · "+(state.Text.StartsWith("抓屏全黑")?state.Text:paused?"已暂停":ending?"正在保存":starting?"正在开录":movie!=null?"正在录制":playing?"正在对局":state.Text)+(recordEnabled?" · 自动录像已开":" · 仅记战绩");if(uiLocale!="zh-CN")text="WatchLog 2.9.1 · "+TrayStatus()+(recordEnabled?Ui(""," · 自動錄影"," · Auto-record") :Ui(""," · 僅記戰績"," · Stats only"));if(lastTrayText!=text){lastTrayText=text;tray.Text=text;}}
+ if(tray.Visible){string text="WatchLog 2.9.2 · "+(state.Text.StartsWith("抓屏全黑")?state.Text:paused?"已暂停":ending?"正在保存":starting?"正在开录":movie!=null?"正在录制":playing?"正在对局":state.Text)+(recordEnabled?" · 自动录像已开":" · 仅记战绩");if(uiLocale!="zh-CN")text="WatchLog 2.9.2 · "+TrayStatus()+(recordEnabled?Ui(""," · 自動錄影"," · Auto-record") :Ui(""," · 僅記戰績"," · Stats only"));if(lastTrayText!=text){lastTrayText=text;tray.Text=text;}}
  if(!ready||InBackground||panelSuspended)return;if(thumbData!=""){Push("previewFrame",thumbData);thumbData="";}var data=new{perf=Performance(),videos,defaultPath=defaultVideos,queue,rule,statsTime=recent==null?"":statsAt.ToString("HH:mm:ss"),captureNote,artUrls=localArt.Value.urls,hotkey,playing,paused,starting,ending,recordEnabled,recording=movie!=null,live=state.Text,msg=note.Text,info=recording.Text,hero,map,rank,stats=recent,started=playing?Stamp(started):"",free=Space()/1048576,options=opt,heroes=heroList,maps=mapList,hasEncoder=File.Exists(ffmpeg),hasTool=File.Exists(ffmpeg)};
  string sig=Json(new{key="state",data=data});
  if(sig!=lastPulse&&web!=null&&web.CoreWebView2!=null){web.CoreWebView2.PostWebMessageAsJson(sig);lastPulse=sig;}}
@@ -2917,12 +3265,12 @@ WatchLog(){
  try{opt=LoadData<Options>(prefs);compactBoot=opt!=null&&opt.compact;}catch{compactBoot=false;}
  if(GameActive()||Environment.GetCommandLineArgs().Contains("--tray"))compactBoot=true;
  if(compactBoot){Opacity=0;ShowInTaskbar=false;}
- Text="WatchLog 2.9.1    /    守望战绩";BackColor=Color.FromArgb(14,16,21);StartPosition=FormStartPosition.CenterScreen;
+ Text="WatchLog 2.9.2    /    守望战绩";BackColor=Color.FromArgb(14,16,21);StartPosition=FormStartPosition.CenterScreen;
  AutoScaleMode=AutoScaleMode.None;var bounds=Screen.PrimaryScreen.WorkingArea;
  int w=Math.Min(bounds.Width-38,1440),h=Math.Min(bounds.Height-52,920);
  ClientSize=new Size(w,h);MinimumSize=new Size(Math.Min(925,w),Math.Min(625,h));MaximizeBox=true;
  Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
- tray.Icon=Icon;tray.Text="WatchLog 2.9.1 · 守望战绩";tray.DoubleClick+=(s,e)=>RestoreApp();
+ tray.Icon=Icon;tray.Text="WatchLog 2.9.2 · 守望战绩";tray.DoubleClick+=(s,e)=>RestoreApp();
  var menu=new ContextMenuStrip();
  var statusLine=menu.Items.Add("待机");statusLine.Enabled=false;menu.Items.Add(new ToolStripSeparator());
  menu.Items.Add("打开 WatchLog",null,(s,e)=>RestoreApp());
@@ -2968,14 +3316,3 @@ try{Write(Path.Combine(root,"启动错误.txt"),e.Message);}catch{}exiting=true;
 
 
 }
-
-
-
-
-
-
-
-
-
-
-

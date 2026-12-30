@@ -15,3 +15,5 @@ The interface language is independent of OCR. Recognition was tested primarily o
 Stats and recordings stay on your PC. Check player details and audio before sharing. This independent project is not affiliated with Blizzard Entertainment.
 
 To build from source on Windows, run `./build29.ps1` with PowerShell 7. Copy lib/engine.exe from the release ZIP for recording and trimming. See lib/engine-README.txt for FFmpeg build and source information.
+
+Version 2.9.2 adds detection for the six-player English scoreboard and an English victory banner. [Test setup and limitations (Chinese)](2.9.2.md)

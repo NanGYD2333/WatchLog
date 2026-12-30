@@ -1,10 +1,12 @@
-# WatchLog 2.9.1
+# WatchLog 2.9.2
 
 [**下载 Windows 运行包 · 下載 Windows 版 · Download for Windows x64**](https://github.com/NanGYD2333/WatchLog/releases/latest/download/WatchLog-win-x64.zip)　·　[版本记录 / Releases](https://github.com/NanGYD2333/WatchLog/releases)
 
 **简体中文** · [繁體中文](docs/zh-TW.md) · [English](docs/en.md)
 
 WatchLog 是一款《守望先锋》战绩记录和高光剪辑工具。显示记分板时读取消灭、助攻、死亡、伤害、治疗和减伤，支持按英雄和地图查看战绩，也可以只保存高光。
+
+[2.9.2 实战回测与限制](docs/2.9.2.md) · 新增英文六人队记分板识别及英文胜利画面校验。
 
 ## 快速开始
 
