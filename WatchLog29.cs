@@ -1682,7 +1682,7 @@ void ChangeFolder(string dest){
 }
 void SelectFolder(bool reset){
  if(reset){ChangeFolder(defaultVideos);return;}
- using(var d=new FolderBrowserDialog{Description="选择保存位置。将在所选目录下使用 WatchLog录像 文件夹，原录像保留在原处。",ShowNewFolderButton=true,SelectedPath=Path.GetDirectoryName(videos)}){
+ using(var d=new FolderBrowserDialog{Description=Ui("选择保存位置。将在所选目录下使用 WatchLog录像 文件夹，原录像保留在原处。","選擇儲存位置。舊影片會保留在原處。","Choose a parent folder for new recordings. Existing videos stay in place."),ShowNewFolderButton=true,SelectedPath=Path.GetDirectoryName(videos)}){
  if(d.ShowDialog(this)==DialogResult.OK){
   string p=d.SelectedPath;
   ChangeFolder(LibraryPath(p)?p:Path.Combine(p,"WatchLog录像"));}}
@@ -2701,7 +2701,7 @@ static string Csv(string s){
  return "\""+s.Replace("\"","\"\"")+"\"";}
 void ExportRows(string[] ids){
  var items=Rows().Where(r=>ids.Contains(r.time)).ToList();if(items.Count==0)return;
- using(var dlg=new SaveFileDialog{Filter="CSV 表格|*.csv",FileName="守望战绩-"+DateTime.Now.ToString("yyyyMMdd-HHmm")+".csv"}){
+ using(var dlg=new SaveFileDialog{Filter="CSV|*.csv",FileName=Ui("守望战绩-","鬥陣戰績-","WatchLog-")+DateTime.Now.ToString("yyyyMMdd-HHmm")+".csv"}){
  if(dlg.ShowDialog(this)!=DialogResult.OK)return;
  var lines=items.Select(r=>string.Join(",",new[]{r.time,r.result,r.hero,r.map}.Concat(r.nums).Concat(new[]{r.rank,r.memo,r.queue,r.rule}).Select(Csv)));
  File.WriteAllLines(dlg.FileName,new[]{"时间,结果,英雄,地图,消灭,助攻,死亡,伤害,治疗,减伤,段位与变化,备注,对局模式,地图玩法"}.Concat(lines),System.Text.Encoding.UTF8);
@@ -2733,6 +2733,13 @@ async void HandleMessage(object sender,CoreWebView2WebMessageReceivedEventArgs e
 
  case "recycle":await RemoveVideo(m.id);break;
  case "film":await Film(m.id);break;
+ case "language":
+ if(m.id=="en"||m.id=="zh-CN"||m.id=="zh-TW"){
+  if(uiLocale!=m.id){uiLocale=m.id;try{File.WriteAllText(Path.Combine(root,"ui-language.txt"),uiLocale);}catch(IOException){}catch(UnauthorizedAccessException){}}
+  Text="WatchLog 2.9.1    /    "+Ui("守望战绩","鬥陣特攻戰績","Overwatch Stats");
+  Pulse();
+ }
+ break;
  case "ready":ready=true;lastPulse="";RefreshList();Pulse();Scan();if(InBackground)WatchVisibility();break;
  case "pause":Pause();break;
  case "scan":Scan();break;
@@ -2762,7 +2769,7 @@ async void HandleMessage(object sender,CoreWebView2WebMessageReceivedEventArgs e
  Pulse();
  }catch(Exception e){Error(e);}}
 async Task ImportBoard(){
- using(var d=new OpenFileDialog{Filter="记分板截图|*.png;*.jpg;*.jpeg;*.bmp"}){
+ using(var d=new OpenFileDialog{Filter=Ui("记分板截图","計分板截圖","Scoreboard screenshot")+"|*.png;*.jpg;*.jpeg;*.bmp"}){
  if(d.ShowDialog(this)!=DialogResult.OK)return;
  string path=d.FileName;
  var row=await Task.Run(async delegate{using(var b=new Bitmap(path)){
@@ -2806,6 +2813,22 @@ Timer update=new Timer{Interval=900};
 bool ready,exiting,compactBoot;
 string lastTrayText="";
 string configFlag=Path.Combine(root,"录像设置.txt");
+static string ReadUiLocale(){
+ try{var s=File.ReadAllText(Path.Combine(root,"ui-language.txt")).Trim();if(s=="en"||s=="zh-CN"||s=="zh-TW")return s;}catch{}
+ var c=System.Globalization.CultureInfo.CurrentUICulture.Name;
+ return c.StartsWith("zh")?(c=="zh-CN"||c=="zh-SG"?"zh-CN":"zh-TW"):"en";
+}
+string uiLocale=ReadUiLocale();
+string Ui(string cn,string tw,string en){return uiLocale=="en"?en:uiLocale=="zh-TW"?tw:cn;}
+string TrayStatus(){
+ if(paused)return Ui("已暂停","已暫停","Paused");
+ if(ending)return Ui("正在保存","正在儲存","Saving");
+ if(starting)return Ui("正在开录","正在啟動","Starting");
+ if(movie!=null)return Ui("正在录制","錄影中","Recording");
+ if(playing)return Ui("正在对局","對戰中","In match");
+ return Ui("等待游戏","等待遊戲","Waiting for game");
+}
+
 string lastPulse="";
 void Push(string key,object data){
  if(!ready||IsDisposed||web==null||panelSuspended||web.CoreWebView2==null)return;
@@ -2814,7 +2837,7 @@ void Error(Exception ex){Push("warn",ex.Message);}
 void Pulse(){
  if(shutting)return;
  KeyState(movie!=null&&movie.Clips&&Policy(opt,"手动标记").enabled&&!paused);
- if(tray.Visible){string text="WatchLog 2.9 · "+(state.Text.StartsWith("抓屏全黑")?state.Text:paused?"已暂停":ending?"正在保存":starting?"正在开录":movie!=null?"正在录制":playing?"正在对局":state.Text)+(recordEnabled?" · 自动录像已开":" · 仅记战绩");if(lastTrayText!=text){lastTrayText=text;tray.Text=text;}}
+ if(tray.Visible){string text="WatchLog 2.9.1 · "+(state.Text.StartsWith("抓屏全黑")?state.Text:paused?"已暂停":ending?"正在保存":starting?"正在开录":movie!=null?"正在录制":playing?"正在对局":state.Text)+(recordEnabled?" · 自动录像已开":" · 仅记战绩");if(uiLocale!="zh-CN")text="WatchLog 2.9.1 · "+TrayStatus()+(recordEnabled?Ui(""," · 自動錄影"," · Auto-record") :Ui(""," · 僅記戰績"," · Stats only"));if(lastTrayText!=text){lastTrayText=text;tray.Text=text;}}
  if(!ready||InBackground||panelSuspended)return;if(thumbData!=""){Push("previewFrame",thumbData);thumbData="";}var data=new{perf=Performance(),videos,defaultPath=defaultVideos,queue,rule,statsTime=recent==null?"":statsAt.ToString("HH:mm:ss"),captureNote,artUrls=localArt.Value.urls,hotkey,playing,paused,starting,ending,recordEnabled,recording=movie!=null,live=state.Text,msg=note.Text,info=recording.Text,hero,map,rank,stats=recent,started=playing?Stamp(started):"",free=Space()/1048576,options=opt,heroes=heroList,maps=mapList,hasEncoder=File.Exists(ffmpeg),hasTool=File.Exists(ffmpeg)};
  string sig=Json(new{key="state",data=data});
  if(sig!=lastPulse&&web!=null&&web.CoreWebView2!=null){web.CoreWebView2.PostWebMessageAsJson(sig);lastPulse=sig;}}
@@ -2894,12 +2917,12 @@ WatchLog(){
  try{opt=LoadData<Options>(prefs);compactBoot=opt!=null&&opt.compact;}catch{compactBoot=false;}
  if(GameActive()||Environment.GetCommandLineArgs().Contains("--tray"))compactBoot=true;
  if(compactBoot){Opacity=0;ShowInTaskbar=false;}
- Text="WatchLog 2.9    /    守望战绩";BackColor=Color.FromArgb(14,16,21);StartPosition=FormStartPosition.CenterScreen;
+ Text="WatchLog 2.9.1    /    守望战绩";BackColor=Color.FromArgb(14,16,21);StartPosition=FormStartPosition.CenterScreen;
  AutoScaleMode=AutoScaleMode.None;var bounds=Screen.PrimaryScreen.WorkingArea;
  int w=Math.Min(bounds.Width-38,1440),h=Math.Min(bounds.Height-52,920);
  ClientSize=new Size(w,h);MinimumSize=new Size(Math.Min(925,w),Math.Min(625,h));MaximizeBox=true;
  Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
- tray.Icon=Icon;tray.Text="WatchLog 2.9 · 守望战绩";tray.DoubleClick+=(s,e)=>RestoreApp();
+ tray.Icon=Icon;tray.Text="WatchLog 2.9.1 · 守望战绩";tray.DoubleClick+=(s,e)=>RestoreApp();
  var menu=new ContextMenuStrip();
  var statusLine=menu.Items.Add("待机");statusLine.Enabled=false;menu.Items.Add(new ToolStripSeparator());
  menu.Items.Add("打开 WatchLog",null,(s,e)=>RestoreApp());
@@ -2908,8 +2931,12 @@ WatchLog(){
  menu.Items.Add("打开录像文件夹",null,(s,e)=>{try{OpenFolder(videos);}catch{RestoreApp();}});
  menu.Items.Add(new ToolStripSeparator());
  menu.Items.Add("退出",null,(s,e)=>{exiting=true;Close();});
- menu.Opening+=(s,e)=>{Pulse();statusLine.Text=lastTrayText;action.Text=paused?"继续记录":"暂停记录";
- recordingSwitch.Text=recordEnabled?"关闭自动录像":"开启自动录像";};
+ menu.Opening+=(s,e)=>{Pulse();statusLine.Text=lastTrayText;
+ menu.Items[2].Text=Ui("打开 WatchLog","開啟 WatchLog","Open WatchLog");
+ action.Text=paused?Ui("继续记录","繼續記錄","Resume tracking"):Ui("暂停记录","暫停記錄","Pause tracking");
+ menu.Items[5].Text=Ui("打开录像文件夹","開啟錄影資料夾","Open recordings folder");
+ menu.Items[7].Text=Ui("退出","結束","Exit");
+ recordingSwitch.Text=recordEnabled?Ui("关闭自动录像","關閉自動錄影","Disable auto-record"):Ui("开启自动录像","開啟自動錄影","Enable auto-record");};
  tray.ContextMenuStrip=menu;
  web.Dock=DockStyle.Fill;web.DefaultBackgroundColor=BackColor;Controls.Add(web);
  state.Text="等待游戏";

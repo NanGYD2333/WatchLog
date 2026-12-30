@@ -136,3 +136,15 @@ details .textbtn{margin-top:19px}
 .studio .infoRail{overscroll-behavior:auto}
 .studio .infoRail .box{flex:none}
 .videoCell{position:relative;min-width:0}.videoCell .tile{width:100%;height:100%}.videoCell>[data-do=askRemove]{position:absolute;right:8px;top:8px;background:#14171ce0;color:white;border:1px solid #fff3;border-radius:8px;width:33px;height:33px}.videoCell>[data-do=askRemove]:hover,.btn.confirmRemove{background:#c63646;color:white}.removeBox{width:min(460px,92vw);padding:25px;display:grid;gap:15px}.removeBox strong{overflow-wrap:anywhere}.removeBox .row{justify-content:flex-end;margin-top:7px}.btn.danger{color:var(--loss)}
+
+.utilities{display:flex;align-items:center;gap:14px;min-width:0}
+#uiLanguage{width:auto;min-width:96px;font-size:13px;cursor:pointer}
+#tools{min-width:0}
+#tools .line{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:lang(en) nav button{font-size:14px}
+html[lang=en] .head h2{line-height:1.25}
+html[lang=en] .btn,html[lang=en] .quiet{white-space:normal;height:auto;min-height:34px;line-height:1.25}
+html[lang=en] .segment button{padding-inline:9px}
+html[lang=en] .between{gap:8px}
+html[lang=en] .muted{overflow-wrap:anywhere}
+@media(max-width:1150px){#tools .line,#tools .divider{display:none}html[lang=en] #page small{display:none}}

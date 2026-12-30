@@ -1,14 +1,19 @@
-# WatchLog 2.9
+# WatchLog 2.9.1
 
-Windows 上的《守望先锋》战绩记录与高光录像工具。通过画面识别读取记分板，无需手动框选。支持自动记录对局、英雄和地图统计，以及整局录像和高光剪辑。
+[**下载 Windows 运行包 · 下載 Windows 版 · Download for Windows x64**](https://github.com/NanGYD2333/WatchLog/releases/latest/download/WatchLog-win-x64.zip)　·　[版本记录 / Releases](https://github.com/NanGYD2333/WatchLog/releases)
 
-## 直接使用
+**简体中文** · [繁體中文](docs/zh-TW.md) · [English](docs/en.md)
 
-1. 从本仓库 Releases 下载 WatchLog-2.9-win-x64.zip，完整解压到可写目录。
-2. 保留 lib 和 web24 文件夹，双击 WatchLog29.exe。
-3. 在设置中确认录像目录和录制模式。对局中照常按 Tab 展示记分板，读取消灭、助攻、死亡、伤害、治疗、减伤。
+WatchLog 是一款《守望先锋》战绩记录和高光剪辑工具。显示记分板时读取消灭、助攻、死亡、伤害、治疗和减伤，支持按英雄和地图查看战绩，也可以只保存高光。
 
-适用于 Windows 10/11 x64。需要 .NET Framework 4.8、Microsoft Edge WebView2 运行时以及与游戏界面语言对应的 Windows OCR 语言包。建议使用 Windows 11 测试录音录像。
+## 快速开始
+
+1. 点击上方下载按钮，将 ZIP 完整解压到可写目录。无需 GitHub 账号或编译工具。
+2. 双击 WatchLog29.exe，保留同目录的 lib 和 web24 文件夹。
+3. 在右上角选择界面语言。软件会记住选择，游戏识别语言在设置中单独调整。
+4. 检查录像开关、录制模式和保存目录。游戏中照常按 Tab 查看记分板。
+
+需要 Windows 10/11 x64、.NET Framework 4.8、Microsoft Edge WebView2 运行时和对应的 Windows OCR 语言包。建议在 Windows 11 使用录音录像。界面语言不会扩展游戏识别范围。部分系统提示、游戏名称和已有数据会保留原文。当前测试主要覆盖简体中文游戏画面。
 
 ## 从源码构建
 
@@ -22,6 +27,6 @@ Windows 上的《守望先锋》战绩记录与高光录像工具。通过画面
 
 ## 识别和隐私
 
-游戏处于前台时检测 Tab，注册系统通知失败时自动回退到定时检查。识别依赖记分板实际显示，过快关闭、观战界面和遮挡可能导致遗漏。详见[离线测试和限制](docs/测试.md)。
+游戏在前台时检测 Tab，注册系统通知失败时自动回退到定时检查。过快关闭记分板、遮挡和观战界面可能导致遗漏。详见[离线测试和限制](docs/测试.md)。
 
-录像、历史战绩、设置、校对资料及本地识别缓存不在仓库中。公开发布前请核查第三方素材和运行库的使用许可。WatchLog 与暴雪娱乐无隶属关系。图片归原权利人所有，参考来源见[资料说明](docs/参考资料.txt)及 web24 内的许可文件。
+战绩、设置和录像保存在本机。分享录像前请检查音频和玩家信息。WatchLog 与暴雪娱乐无隶属关系。图片及第三方组件归原权利人所有。参考来源见[资料说明](docs/参考资料.txt)及 web24 内的许可文件。

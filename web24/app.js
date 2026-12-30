@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 window.faults=[];window.onerror=(m,f,n)=>faults.push([m,n]);window.onunhandledrejection=e=>faults.push(String(e.reason))
 const host=window.chrome.webview, send=(cmd,data={})=>host.postMessage({cmd,...data}), $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s))
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),ic=k=>IC[k]?.replace("icon icon-tabler","glyph icon-tabler")||'',goBtn=(act,label,icon='',cls='btn',key='')=>`<button type="button" class="${cls}" data-do="${act}" data-key="${esc(key)}">${ic(icon)}${esc(label)}</button>`
@@ -92,7 +92,7 @@ function home(){
 
 
 function filtered(){
- return rows.filter(r=>(resultFilter==='全部'||r.result===resultFilter)&&(!heroFilter||r.hero===heroFilter)&&(!mapFilter||r.map===mapFilter)&&inRange(r)&&[r.map,r.hero,r.memo,r.time,r.rank].join(' ').toLowerCase().includes(term.toLowerCase()))
+ return rows.filter(r=>(resultFilter==='全部'||r.result===resultFilter)&&(!heroFilter||r.hero===heroFilter)&&(!mapFilter||r.map===mapFilter)&&inRange(r)&&[r.map,r.hero,r.memo,r.time,r.rank,uiLanguage.translate(r.map||""),uiLanguage.translate(r.hero||"")].join(' ').toLowerCase().includes(term.toLowerCase()))
 }
 function matchTable(){
  const a=filtered()
@@ -394,6 +394,7 @@ document.addEventListener('toggle',e=>{if(e.target.id==='eventDetails')openRules
 document.addEventListener('input',e=>{let t=e.target;if(t.dataset.rule)t.previousElementSibling.textContent=(t.dataset.side==='pre'?'前 ':'后 ')+t.value+' 秒';if(t.dataset.pref==='gain')t.previousElementSibling.textContent=t.value+'%'})
 $('#brand').insertAdjacentHTML('afterend',icon('toggleNav','chevron-left','收起或展开主导航'))
 send('ready')
+
 
 
 
